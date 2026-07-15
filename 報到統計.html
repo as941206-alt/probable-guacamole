@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>活動簽到與簽退系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', '微軟正黑體', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .stat-box .number {
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .btn-checkin {
+            background: #4CAF50;
+            color: white;
+            grid-column: span 1;
+        }
+
+        .btn-checkin:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-checkout {
+            background: #f44336;
+            color: white;
+            grid-column: span 1;
+        }
+
+        .btn-checkout:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-full {
+            grid-column: span 2;
+        }
+
+        .camera-section {
+            margin-bottom: 25px;
+        }
+
+        .video-container {
+            width: 100%;
+            max-width: 100%;
+            margin: 15px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #video {
+            width: 100%;
+            display: block;
+        }
+
+        .camera-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn-small {
+            padding: 10px 15px;
+            font-size: 14px;
+        }
+
+        .toggle-section {
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            background: #667eea;
+            color: white;
+            width: 100%;
+            text-align: center;
+        }
+
+        .toggle-btn:hover {
+            background: #5568d3;
+        }
+
+        .list-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .person-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            background: #f9f9f9;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .person-item.checked-out {
+            border-left-color: #999;
+            opacity: 0.6;
+        }
+
+        .person-info h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .person-info p {
+            font-size: 12px;
+            color: #666;
+            margin: 3px 0;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .status-badge.in {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .status-badge.out {
+            background: #ffcccc;
+            color: #c62828;
+        }
+
+        .btn-action {
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-left: 10px;
+            background: #ff9800;
+            color: white;
+            border-radius: 4px;
+        }
+
+        .btn-action:hover {
+            background: #e68900;
+        }
+
+        .btn-delete {
+            background: #f44336;
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+
+        .btn-delete:hover {
+            background: #da190b;
+        }
+
+        .message {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.success {
+            background: #c8e6c9;
+            color: #2e7d32;
+            border-left: 4px solid #4CAF50;
+            display: block;
+        }
+
+        .message.error {
+            background: #ffcccc;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 10px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .export-button {
+            background: #2196F3;
+            color: white;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .export-button:hover {
+            background: #0b7dda;
+        }
+
+        .admin-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #333;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .admin-btn:hover {
+            background: #555;
+            transform: scale(1.1);
+        }
+
+        .admin-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 200;
+            overflow-y: auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .admin-modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .admin-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .admin-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .admin-close:hover {
+            color: #000;
+        }
+
+        .qr-container {
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .qr-container img {
+            border: 2px solid #ddd;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .url-display {
+            background: #f0f0f0;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .admin-stat {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .admin-stat h4 {
+            font-size: 12px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .admin-stat .value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- 管理員面板 -->
+    <button id="adminBtn" class="admin-btn" onclick="openAdminPanel()" title="管理員面板">⚙️</button>
+    
+    <div id="adminModal" class="admin-modal" onclick="closeAdminPanelOnBg(event)">
+        <div class="admin-content" onclick="event.stopPropagation()">
+            <button class="admin-close" onclick="closeAdminPanel()">×</button>
+            <h2>🔐 管理員面板</h2>
+
+            <!-- 統計數據 -->
+            <div class="admin-stats">
+                <div class="admin-stat">
+                    <h4>總簽到人數</h4>
+                    <div class="value" id="adminTotal">0</div>
+                </div>
+                <div class="admin-stat">
+                    <h4>簽到中</h4>
+                    <div class="value" id="adminCheckin">0</div>
+                </div>
+                <div class="admin-stat">
+                    <h4>已簽退</h4>
+                    <div class="value" id="adminCheckout">0</div>
+                </div>
+                <div class="admin-stat">
+                    <h4>簽退率</h4>
+                    <div class="value" id="adminRate">0%</div>
+                </div>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+
+            <!-- 分享QR碼 -->
+            <h3 style="font-size: 18px; margin: 20px 0 15px 0;">📱 分享給朋友</h3>
+
+            <div class="info-text">
+                ✓ 複製下方網址給朋友<br>
+                ✓ 或用手機掃描二維碼<br>
+                ✓ 網址已部署到雲端，不需要開著電腦
+            </div>
+
+            <div class="url-display" id="urlDisplay">http://...</div>
+            <button class="copy-btn" onclick="copyURL()">📋 複製網址</button>
+
+            <div class="qr-container">
+                <div>掃描參與活動</div>
+                <img id="qrImage" src="" alt="QR Code" style="width: 300px; height: 300px; border: 2px solid #ddd; padding: 10px; background: white; border-radius: 8px;">
+            </div>
+
+            <!-- 數據管理 -->
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+            <h3 style="font-size: 18px; margin: 20px 0 15px 0;">📊 數據管理</h3>
+            
+            <button class="export-button" onclick="exportToCSV()">📥 匯出 CSV</button>
+            <button class="export-button" style="background: #f44336; margin-top: 10px;" onclick="clearAllData()">🗑️ 清空所有數據</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 簽到卡片 -->
+        <div class="card">
+            <h2>📝 簽到系統</h2>
+            
+            <div id="message" class="message"></div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <h3>已簽到</h3>
+                    <div class="number" id="checkinCount">0</div>
+                </div>
+                <div class="stat-box">
+                    <h3>已簽退</h3>
+                    <div class="number" id="checkoutCount">0</div>
+                </div>
+            </div>
+
+            <!-- 輸入模式選擇 -->
+            <div class="toggle-section">
+                <label>選擇輸入方式</label>
+                <div class="mode-selector">
+                    <button class="mode-btn active" id="modeManual">手動輸入</button>
+                    <button class="mode-btn" id="modeQR">掃描QR碼</button>
+                </div>
+            </div>
+
+            <!-- 手動輸入模式 -->
+            <div id="manualMode">
+                <div class="form-group">
+                    <label for="name">姓名</label>
+                    <input type="text" id="name" placeholder="請輸入您的名字">
+                </div>
+                <div class="form-group">
+                    <label for="phone">電話</label>
+                    <input type="tel" id="phone" placeholder="請輸入您的電話號碼">
+                </div>
+                <div class="button-group">
+                    <button class="btn-checkin" onclick="checkIn()">✓ 簽到</button>
+                    <button class="btn-checkout" onclick="checkOut()">✗ 簽退</button>
+                </div>
+            </div>
+
+            <!-- QR碼掃描模式 -->
+            <div id="qrMode" class="hidden">
+                <div class="camera-section">
+                    <label>QR碼掃描</label>
+                    <div class="camera-buttons">
+                        <button class="btn-small btn-full" onclick="startCamera()">📷 啟動相機</button>
+                        <button class="btn-small btn-full hidden" id="stopCameraBtn" onclick="stopCamera()">⏹ 停止相機</button>
+                    </div>
+                    <div id="videoContainer" class="video-container hidden">
+                        <video id="video"></video>
+                    </div>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+                <div class="form-group hidden" id="qrResultForm">
+                    <label for="qrPhone">電話</label>
+                    <input type="tel" id="qrPhone" placeholder="請輸入您的電話號碼">
+                    <div class="button-group">
+                        <button class="btn-checkin" onclick="checkInQR()">✓ 簽到</button>
+                        <button class="btn-checkout" onclick="checkOutQR()">✗ 簽退</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 人員列表卡片 -->
+        <div class="card">
+            <h2>👥 簽到名單</h2>
+            
+            <button class="export-button" onclick="exportToCSV()">📊 匯出為 CSV</button>
+            
+            <div id="listContainer" class="list-container">
+                <div class="empty-state">目前還沒有簽到記錄</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script>
+        // ========== Firebase 設定 ==========
+        // 請到 https://console.firebase.google.com 建立專案後，
+        // 把「專案設定」裡的 firebaseConfig 貼在這裡取代下方內容
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        function sanitizePhone(phone) {
+            return phone.replace(/[^0-9]/g, '') || phone;
+        }
+
+        // ========== 管理員面板函數 ==========
+        
+        function openAdminPanel() {
+            document.getElementById('adminModal').classList.add('show');
+            updateAdminStats();
+            generateShareQR();
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('adminModal').classList.remove('show');
+        }
+
+        function closeAdminPanelOnBg(event) {
+            if (event.target.id === 'adminModal') {
+                closeAdminPanel();
+            }
+        }
+
+        function updateAdminStats() {
+            const total = attendanceList.length;
+            const checkin = attendanceList.filter(p => p.checkin && !p.checkout).length;
+            const checkout = attendanceList.filter(p => p.checkout).length;
+            const rate = total > 0 ? Math.round((checkout / total) * 100) : 0;
+
+            document.getElementById('adminTotal').textContent = total;
+            document.getElementById('adminCheckin').textContent = checkin;
+            document.getElementById('adminCheckout').textContent = checkout;
+            document.getElementById('adminRate').textContent = rate + '%';
+        }
+
+        function generateShareQR() {
+            // 使用目前頁面的實際網址（部署到 GitHub Pages 後會自動變成永久網址）
+            const shareURL = window.location.origin + window.location.pathname + '?mode=checkin';
+
+            document.getElementById('urlDisplay').textContent = shareURL;
+            
+            // 使用QR碼API生成QR碼圖片
+            const qrImageUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(shareURL);
+            document.getElementById('qrImage').src = qrImageUrl;
+        }
+
+        function copyURL() {
+            const url = document.getElementById('urlDisplay').textContent;
+            navigator.clipboard.writeText(url).then(() => {
+                showMessage('✓ 網址已複製到剪貼簿', 'success');
+            }).catch(err => {
+                showMessage('❌ 複製失敗', 'error');
+            });
+        }
+
+        function clearAllData() {
+            if (confirm('⚠️ 確定要清空所有簽到記錄嗎？此操作無法復原！')) {
+                if (confirm('最後確認：清空所有數據？')) {
+                    db.collection('attendance').get().then(snapshot => {
+                        const batch = db.batch();
+                        snapshot.docs.forEach(doc => batch.delete(doc.ref));
+                        return batch.commit();
+                    }).then(() => {
+                        showMessage('✓ 所有數據已清空', 'success');
+                    }).catch(err => {
+                        showMessage('❌ 清空失敗：' + err.message, 'error');
+                    });
+                }
+            }
+        }
+
+        // ========== 原始簽到系統代碼 ==========
+        // 模式切換
+        document.getElementById('modeManual').addEventListener('click', function() {
+            switchMode('manual');
+        });
+
+        document.getElementById('modeQR').addEventListener('click', function() {
+            switchMode('qr');
+        });
+
+        function switchMode(mode) {
+            const manualMode = document.getElementById('manualMode');
+            const qrMode = document.getElementById('qrMode');
+            const manualBtn = document.getElementById('modeManual');
+            const qrBtn = document.getElementById('modeQR');
+
+            if (mode === 'manual') {
+                manualMode.classList.remove('hidden');
+                qrMode.classList.add('hidden');
+                manualBtn.classList.add('active');
+                qrBtn.classList.remove('active');
+                stopCamera();
+            } else {
+                manualMode.classList.add('hidden');
+                qrMode.classList.remove('hidden');
+                manualBtn.classList.remove('active');
+                qrBtn.classList.add('active');
+            }
+        }
+
+        let attendanceList = [];
+        let cameraStream = null;
+        let scanningInterval = null;
+        let qrScannedName = '';
+
+        // 檢查URL參數並調整頁面顯示
+        function initializePageMode() {
+            const params = new URLSearchParams(window.location.search);
+            const mode = params.get('mode');
+            
+            if (mode === 'checkin') {
+                // 隱藏管理員按鈕
+                document.getElementById('adminBtn').style.display = 'none';
+                // 自動切換到手動輸入模式
+                setTimeout(() => {
+                    switchMode('manual');
+                    document.getElementById('name').focus();
+                }, 100);
+            }
+        }
+
+        // 從 Firestore 即時同步資料（所有人共用同一份）
+        function loadData() {
+            db.collection('attendance').onSnapshot(snapshot => {
+                attendanceList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                updateStats();
+                renderList();
+            }, err => {
+                showMessage('❌ 無法連接資料庫，請確認 Firebase 設定：' + err.message, 'error');
+            });
+        }
+
+        // 顯示消息
+        function showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+            setTimeout(() => {
+                messageEl.classList.remove('success', 'error');
+            }, 3000);
+        }
+
+        // 手動簽到
+        function checkIn() {
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            if (!name || !phone) {
+                showMessage('❌ 請輸入姓名和電話', 'error');
+                return;
+            }
+
+            const docId = sanitizePhone(phone);
+            const existing = attendanceList.find(p => p.id === docId);
+            if (existing && existing.checkin && !existing.checkout) {
+                showMessage(`⚠️ ${existing.name} 已經簽到了`, 'error');
+                return;
+            }
+
+            db.collection('attendance').doc(docId).set({
+                name: name,
+                phone: phone,
+                checkin: new Date().toLocaleString('zh-TW'),
+                checkout: null
+            }).then(() => {
+                showMessage(`✓ ${name} 簽到成功！`, 'success');
+                document.getElementById('name').value = '';
+                document.getElementById('phone').value = '';
+            }).catch(err => {
+                showMessage('❌ 簽到失敗：' + err.message, 'error');
+            });
+        }
+
+        // 手動簽退
+        function checkOut() {
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            if (!phone) {
+                showMessage('❌ 請輸入電話號碼', 'error');
+                return;
+            }
+
+            const docId = sanitizePhone(phone);
+            const person = attendanceList.find(p => p.id === docId);
+            if (!person) {
+                showMessage('❌ 找不到該電話號碼的簽到記錄', 'error');
+                return;
+            }
+
+            if (!person.checkin) {
+                showMessage('❌ 該人員未簽到', 'error');
+                return;
+            }
+
+            if (person.checkout) {
+                showMessage(`⚠️ ${person.name} 已經簽退了`, 'error');
+                return;
+            }
+
+            db.collection('attendance').doc(docId).update({
+                checkout: new Date().toLocaleString('zh-TW')
+            }).then(() => {
+                showMessage(`✓ ${person.name} 簽退成功！`, 'success');
+                document.getElementById('name').value = '';
+                document.getElementById('phone').value = '';
+            }).catch(err => {
+                showMessage('❌ 簽退失敗：' + err.message, 'error');
+            });
+        }
+
+        // 啟動相機
+        async function startCamera() {
+            try {
+                const video = document.getElementById('video');
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                video.srcObject = cameraStream;
+                video.play();
+
+                document.getElementById('videoContainer').classList.remove('hidden');
+                document.getElementById('stopCameraBtn').classList.remove('hidden');
+                document.getElementById('startCameraBtn').classList.add('hidden');
+
+                // 開始掃描QR碼
+                scanQRCode();
+            } catch (err) {
+                showMessage('❌ 無法訪問相機：' + err.message, 'error');
+            }
+        }
+
+        // 停止相機
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            if (scanningInterval) {
+                clearInterval(scanningInterval);
+                scanningInterval = null;
+            }
+            document.getElementById('videoContainer').classList.add('hidden');
+            document.getElementById('stopCameraBtn').classList.add('hidden');
+            document.getElementById('qrResultForm').classList.add('hidden');
+        }
+
+        // 掃描QR碼
+        function scanQRCode() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            scanningInterval = setInterval(() => {
+                if (!video.videoWidth) return;
+
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0);
+
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                if (code) {
+                    qrScannedName = code.data;
+                    document.getElementById('qrResultForm').classList.remove('hidden');
+                    document.getElementById('qrPhone').focus();
+                    showMessage(`✓ 掃描到: ${qrScannedName}`, 'success');
+                }
+            }, 300);
+        }
+
+        // QR碼簽到
+        function checkInQR() {
+            const name = qrScannedName;
+            const phone = document.getElementById('qrPhone').value.trim();
+
+            if (!phone) {
+                showMessage('❌ 請輸入電話號碼', 'error');
+                return;
+            }
+
+            const docId = sanitizePhone(phone);
+            const existing = attendanceList.find(p => p.id === docId);
+            if (existing && existing.checkin && !existing.checkout) {
+                showMessage(`⚠️ ${existing.name} 已經簽到了`, 'error');
+                return;
+            }
+
+            db.collection('attendance').doc(docId).set({
+                name: name,
+                phone: phone,
+                checkin: new Date().toLocaleString('zh-TW'),
+                checkout: null
+            }).then(() => {
+                showMessage(`✓ ${name} 簽到成功！`, 'success');
+                document.getElementById('qrPhone').value = '';
+                document.getElementById('qrResultForm').classList.add('hidden');
+            }).catch(err => {
+                showMessage('❌ 簽到失敗：' + err.message, 'error');
+            });
+        }
+
+        // QR碼簽退
+        function checkOutQR() {
+            const phone = document.getElementById('qrPhone').value.trim();
+
+            if (!phone) {
+                showMessage('❌ 請輸入電話號碼', 'error');
+                return;
+            }
+
+            const docId = sanitizePhone(phone);
+            const person = attendanceList.find(p => p.id === docId);
+            if (!person) {
+                showMessage('❌ 找不到該電話號碼的簽到記錄', 'error');
+                return;
+            }
+
+            if (!person.checkin) {
+                showMessage('❌ 該人員未簽到', 'error');
+                return;
+            }
+
+            if (person.checkout) {
+                showMessage(`⚠️ ${person.name} 已經簽退了`, 'error');
+                return;
+            }
+
+            db.collection('attendance').doc(docId).update({
+                checkout: new Date().toLocaleString('zh-TW')
+            }).then(() => {
+                showMessage(`✓ ${person.name} 簽退成功！`, 'success');
+                document.getElementById('qrPhone').value = '';
+                document.getElementById('qrResultForm').classList.add('hidden');
+            }).catch(err => {
+                showMessage('❌ 簽退失敗：' + err.message, 'error');
+            });
+        }
+
+        // 更新統計數據
+        function updateStats() {
+            const checkin = attendanceList.filter(p => p.checkin && !p.checkout).length;
+            const checkout = attendanceList.filter(p => p.checkout).length;
+            document.getElementById('checkinCount').textContent = checkin;
+            document.getElementById('checkoutCount').textContent = checkout;
+            
+            // 同時更新管理員面板
+            if (document.getElementById('adminModal').classList.contains('show')) {
+                updateAdminStats();
+            }
+        }
+
+        // 渲染人員列表
+        function renderList() {
+            const container = document.getElementById('listContainer');
+            if (attendanceList.length === 0) {
+                container.innerHTML = '<div class="empty-state">目前還沒有簽到記錄</div>';
+                return;
+            }
+
+            const sorted = [...attendanceList].sort((a, b) => {
+                // 未簽退的在前
+                if (!a.checkout && b.checkout) return -1;
+                if (a.checkout && !b.checkout) return 1;
+                return 0;
+            });
+
+            container.innerHTML = sorted.map((person) => `
+                <div class="person-item ${person.checkout ? 'checked-out' : ''}">
+                    <div class="person-info">
+                        <h4>${person.name}</h4>
+                        <p>📞 ${person.phone}</p>
+                        <p>⏰ 簽到: ${person.checkin}</p>
+                        ${person.checkout ? `<p>⏹ 簽退: ${person.checkout}</p>` : ''}
+                    </div>
+                    <div>
+                        <span class="status-badge ${person.checkout ? 'out' : 'in'}">
+                            ${person.checkout ? '已簽退' : '簽到中'}
+                        </span>
+                        <button class="btn-action btn-delete" onclick="deletePerson('${person.id}')">刪除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 刪除人員
+        function deletePerson(id) {
+            if (confirm('確定要刪除該記錄嗎？')) {
+                db.collection('attendance').doc(id).delete()
+                    .then(() => showMessage('✓ 記錄已刪除', 'success'))
+                    .catch(err => showMessage('❌ 刪除失敗：' + err.message, 'error'));
+            }
+        }
+
+        // 匯出為CSV
+        function exportToCSV() {
+            if (attendanceList.length === 0) {
+                showMessage('❌ 沒有資料可以匯出', 'error');
+                return;
+            }
+
+            let csv = '姓名,電話,簽到時間,簽退時間,狀態\n';
+            attendanceList.forEach(person => {
+                const status = person.checkout ? '已簽退' : '簽到中';
+                const checkout = person.checkout || '';
+                csv += `"${person.name}","${person.phone}","${person.checkin}","${checkout}","${status}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `簽到記錄_${new Date().toLocaleString('zh-TW')}.csv`);
+            link.click();
+            showMessage('✓ 已匯出CSV文件', 'success');
+        }
+
+        // 頁面載入時初始化
+        window.addEventListener('load', () => {
+            loadData();
+            initializePageMode();
+        });
+
+        // 頁面關閉時停止相機
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+        });
+    </script>
+</body>
+</html>
